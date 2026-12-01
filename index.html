@@ -25,7 +25,7 @@ nav button.on{color:var(--p);font-weight:600}
 .item{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--b)}.item:last-child{border:0}
 .item .t{font-weight:600}.item .s{color:var(--m);font-size:13px}
 .pill{font-size:12px;padding:4px 10px;border-radius:99px;font-weight:600;white-space:nowrap}
-.paid{background:#dcfce7;color:var(--g)}.part{background:#fef3c7;color:var(--o)}.due{background:#e0f2fe;color:#0369a1}.over{background:#fee2e2;color:var(--r)}
+.paid{background:#dcfce7;color:var(--g)}.part{background:#fef3c7;color:var(--o)}.due{background:#e0f2fe;color:#0369a1}.over{background:#fee2e2;color:var(--r)}.cxl{background:#e5e7eb;color:#6b7280}.gone{opacity:.45}
 h2{font-size:17px;margin:18px 4px 8px}
 label{display:block;font-size:14px;color:var(--m);margin:12px 0 4px}
 input,select,textarea{width:100%;padding:14px;font-size:16px;border:1px solid var(--b);border-radius:12px;background:#fff;color:var(--t)}
@@ -66,8 +66,8 @@ const fmt=(n,c='ZMW')=>(c==='USD'?'$':'K')+(+n||0).toLocaleString('en',{minimumF
 const fd=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'';
 const byId=(a,id)=>D[a].find(x=>x.id===id);
 const paidOf=i=>i.payments.reduce((s,p)=>s+ +p.amount,0);
-const balOf=i=>+(i.totalZMW-paidOf(i)).toFixed(2);
-function status(i){const b=balOf(i);if(b<=0.009)return['Paid','paid'];if(i.due<today())return['Overdue','over'];if(paidOf(i)>0)return['Part paid','part'];return['Unpaid','due']}
+const balOf=i=>i.cancelled?0:+(i.totalZMW-paidOf(i)).toFixed(2);
+function status(i){if(i.cancelled)return['Cancelled','cxl'];const b=balOf(i);if(b<=0.009)return['Paid','paid'];if(i.due<today())return['Overdue','over'];if(paidOf(i)>0)return['Part paid','part'];return['Unpaid','due']}
 function prefix(t){const n=t.name.trim();if(t.corporate)return n.replace(/[^a-z]/gi,'').slice(0,3).toUpperCase();const w=n.split(/\s+/);return((w[0]||'X')[0]+((w[w.length-1]||'X')[0])).toUpperCase()}
 function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),2500)}
 function sheet(html){close();const s=document.createElement('div');s.className='sheet';s.id='sh';s.innerHTML='<div>'+html+'</div>';s.onclick=e=>{if(e.target===s)close()};document.body.append(s);return s}
@@ -90,7 +90,7 @@ function home(){
  h+=`<button class="btn" onclick="bulk()">⚡ Bill everyone this month</button><button class="btn alt" onclick="newInv()">＋ New single invoice</button>`;
  if(od.length)h+=`<h2>Overdue</h2><div class="card">${od.map(invRow).join('')}</div>`;
  $('#m').innerHTML=h}
-function invRow(i){const t=byId('tenants',i.tenantId);const[s,c]=status(i);return`<div class="item" onclick="viewInv('${i.id}')"><div class="sp"><div class="t">${esc(i.no)} · ${esc(t?.name||i.snap.tenant.name)}</div><div class="s">${fd(i.date)} · ${fmt(i.totalZMW)}${balOf(i)>0&&s!=='Unpaid'?' · bal '+fmt(balOf(i)):''}</div></div><span class="pill ${c}">${s}</span></div>`}
+function invRow(i){const t=byId('tenants',i.tenantId);const[s,c]=status(i);return`<div class="item ${i.cancelled?'gone':''}" onclick="viewInv('${i.id}')"><div class="sp"><div class="t">${esc(i.no)} · ${esc(t?.name||i.snap.tenant.name)}</div><div class="s">${fd(i.date)} · ${i.cancelled?'<s>'+fmt(i.totalZMW)+'</s>':fmt(i.totalZMW)}${balOf(i)>0&&s!=='Unpaid'?' · bal '+fmt(balOf(i)):''}</div></div><span class="pill ${c}">${s}</span></div>`}
 
 // ---------- tenants ----------
 function tenants(){
@@ -138,7 +138,7 @@ function tenantView(id){
  <div class="row"><button class="btn alt" onclick="stView('${id}')">📊 Statement</button><button class="btn alt" onclick="tenantForm('${id}')">✎ Edit</button></div>
  <h2>Invoices</h2><div class="card">${inv.length?inv.map(invRow).join(''):'<div class="empty">No invoices yet</div>'}</div>`}
 function stView(id){const t=byId('tenants',id);let bal=0;const ev=stEvents(id);
- sheet(`<h3>Statement</h3><p class="s">${esc(t.name)} · as at ${fd(today())}</p><div class="card">${ev.map(e=>{bal+=e.dr-e.cr;return`<div class="item"><div class="sp"><div class="t">${esc(e.desc)}</div><div class="s">${fd(e.d)}</div></div><div style="text-align:right">${e.dr?`<div>${fmt(e.dr)}</div>`:`<div style="color:var(--g)">−${fmt(e.cr)}</div>`}<div class="s">bal ${fmt(bal)}</div></div></div>`}).join('')||'<div class="empty">Nothing yet</div>'}</div>
+ sheet(`<h3>Statement</h3><p class="s">${esc(t.name)} · as at ${fd(today())}</p><div class="card">${ev.map(e=>{bal+=e.dr-e.cr;return`<div class="item"><div class="sp"><div class="t">${esc(e.desc)}</div><div class="s">${fd(e.d)}</div></div><div style="text-align:right">${e.dr?`<div>${fmt(e.dr)}</div>`:e.cr?`<div style="color:var(--g)">−${fmt(e.cr)}</div>`:'<div class="s">—</div>'}<div class="s">bal ${fmt(bal)}</div></div></div>`}).join('')||'<div class="empty">Nothing yet</div>'}</div>
  <div class="card tot"><div class="big"><span>Balance due</span><span style="color:${bal>0?'var(--r)':'var(--g)'}">${fmt(bal)}</span></div></div>
  ${(t.sendVia||'wa')!=='none'?`<button class="btn" onclick="statementPDF('${id}','t')">📨 Send to tenant (${t.sendVia==='email'?'Email':'WhatsApp'})</button>`:''}<button class="btn alt" onclick="statementPDF('${id}',1)">📤 Share (e.g. to Ahmed)</button><button class="btn alt" onclick="statementPDF('${id}')">📄 Save PDF to Downloads</button>`)}
 function quick(id,k,val){byId('tenants',id)[k]=val;save();toast('Updated')}
@@ -146,9 +146,9 @@ function quick(id,k,val){byId('tenants',id)[k]=val;save();toast('Updated')}
 // ---------- invoices ----------
 let filt='all';
 function inv(){
- const fs=[['all','All'],['open','Unpaid'],['over','Overdue'],['paid','Paid'],['nozra','No ZRA']];
+ const fs=[['all','All'],['open','Unpaid'],['over','Overdue'],['paid','Paid'],['nozra','No ZRA'],['cxl','Cancelled']];
  let l=[...D.invoices].sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no));
- if(filt==='open')l=l.filter(i=>balOf(i)>0);if(filt==='over')l=l.filter(i=>status(i)[1]==='over');if(filt==='paid')l=l.filter(i=>balOf(i)<=0);if(filt==='nozra')l=l.filter(i=>!i.zra);
+ if(filt==='open')l=l.filter(i=>balOf(i)>0);if(filt==='over')l=l.filter(i=>status(i)[1]==='over');if(filt==='paid')l=l.filter(i=>!i.cancelled&&balOf(i)<=0);if(filt==='cxl')l=l.filter(i=>i.cancelled);if(filt==='nozra')l=l.filter(i=>!i.cancelled);if(filt==='nozra')l=l.filter(i=>!i.zra);
  $('#m').innerHTML=`<div class="row" style="overflow:auto;gap:6px;margin-bottom:10px">${fs.map(([k,n])=>`<button class="pill ${k===filt?'paid':'due'}" style="border:0;padding:8px 14px;font-size:14px" onclick="filt='${k}';inv()">${n}</button>`).join('')}</div>
  ${l.length?`<div class="card">${l.map(i=>`<div class="row">${invRow(i).replace('class="item"','class="item sp"')}<label class="zra" onclick="event.stopPropagation()"><input type="checkbox" ${i.zra?'checked':''} onchange="setZra('${i.id}',this.checked)">ZRA</label></div>`).join('')}</div>`:'<div class="empty">No invoices here</div>'}
  <button class="fab" onclick="newInv()">＋</button>`}
@@ -171,8 +171,8 @@ function build(t,date,period,lines,boz,note){
  const vr=D.set.vat/100,L=byId('landlords',t.landlordId),B=byId('banks',t.bankId);
  const sub=lines.reduce((s,l)=>s+l.amount,0),vat=lines.filter(l=>l.vat).reduce((s,l)=>s+l.amount*vr,0),tot=sub+vat;
  const rate=t.currency==='USD'?+(boz+0.2).toFixed(4):1;
- t.seq=(t.seq||0)+1;
- const i={id:uid(),no:`${prefix(t)}-INV-${String(t.seq).padStart(3,'0')}`,tenantId:t.id,date,due:addDays(date,D.set.dueDays),period,note,currency:t.currency,lines,sub,vat,total:tot,boz:t.currency==='USD'?boz:null,rate,totalZMW:+(tot*rate).toFixed(2),zra:false,payments:[],
+ const yr=date.slice(0,4);t.seqs=t.seqs||{};t.seqs[yr]=(t.seqs[yr]||0)+1;
+ const i={id:uid(),no:`${prefix(t)}-${yr}-${String(t.seqs[yr]).padStart(3,'0')}`,tenantId:t.id,date,due:addDays(date,D.set.dueDays),period,note,currency:t.currency,lines,sub,vat,total:tot,boz:t.currency==='USD'?boz:null,rate,totalZMW:+(tot*rate).toFixed(2),zra:false,payments:[],
   snap:{tenant:{name:t.name,phone:t.phone,email:t.email,tpin:t.tpin,property:t.property,location:t.location,unit:t.unit},landlord:{...L},bank:{...B}}};
  D.invoices.push(i);return i}
 function readLines(p){return D.charges.filter(c=>$('#'+p+'c_'+c.id)?.checked).map(c=>({name:c.name,vat:c.vat,amount:+$('#'+p+'a_'+c.id).value||0})).filter(l=>l.amount)}
@@ -202,15 +202,15 @@ function viewInv(id){
  <div class="card tot">${i.lines.map(l=>`<div><span>${esc(l.name)}</span><span>${fmt(l.amount,i.currency)}</span></div>`).join('')}
  <div><span>VAT ${D.set.vat}%</span><span>${fmt(i.vat,i.currency)}</span></div><div class="big"><span>Total</span><span>${fmt(i.total,i.currency)}</span></div>
  ${usd?`<div><span>Access Bank rate</span><span>${i.boz}</span></div><div><span>Used rate (+0.2) · internal</span><span>${i.rate}</span></div><div class="big"><span>Due in ZMW</span><span>${fmt(i.totalZMW)}</span></div>`:''}
- <div><span>Paid</span><span style="color:var(--g)">${fmt(paidOf(i))}</span></div><div class="big"><span>Balance</span><span style="color:${balOf(i)>0?'var(--r)':'var(--g)'}">${fmt(balOf(i))}</span></div></div>
+ ${i.cancelled?'<div class="big"><span>CANCELLED – not owed</span><span></span></div>':''}<div><span>Paid</span><span style="color:var(--g)">${fmt(paidOf(i))}</span></div><div class="big"><span>Balance</span><span style="color:${balOf(i)>0?'var(--r)':'var(--g)'}">${fmt(balOf(i))}</span></div></div>
  <div class="card chk" style="margin:0 0 12px"><input type="checkbox" ${i.zra?'checked':''} onchange="setZra('${i.id}',this.checked)"><span>ZRA Smart Invoice produced</span></div>
- ${balOf(i)>0?`<div class="card"><b>Record a payment (ZMW)</b><label>Amount</label><input id="pa" type="number" inputmode="decimal" value="${balOf(i)}"><label>Date</label><input id="pd" type="date" value="${today()}"><label>Reference / note</label><input id="pn"><button class="btn" onclick="pay('${id}')">✓ Save payment</button></div>`:''}
+ ${!i.cancelled&&balOf(i)>0?`<div class="card"><b>Record a payment (ZMW)</b><label>Amount</label><input id="pa" type="number" inputmode="decimal" value="${balOf(i)}"><label>Date</label><input id="pd" type="date" value="${today()}"><label>Reference / note</label><input id="pn"><button class="btn" onclick="pay('${id}')">✓ Save payment</button></div>`:''}
  ${i.payments.length?`<h2>Payments</h2><div class="card">${i.payments.map((p,n)=>`<div class="item"><div class="sp"><div class="t">${fmt(p.amount)}</div><div class="s">${fd(p.date)} ${esc(p.note)}</div></div><button class="pill over" style="border:0" onclick="unpay('${id}',${n})">Remove</button></div>`).join('')}</div>`:''}
- ${(byId('tenants',i.tenantId)?.sendVia||'wa')!=='none'?`<button class="btn" onclick="invPDF('${id}','t')">📨 Send to tenant (${byId('tenants',i.tenantId)?.sendVia==='email'?'Email':'WhatsApp'})</button>`:''}<button class="btn alt" onclick="invPDF('${id}',1)">📤 Share (e.g. to Ahmed)</button><button class="btn alt" onclick="invPDF('${id}')">📄 Save PDF to Downloads</button>
- <button class="btn red" onclick="delInv('${id}')">Delete invoice</button>`)}
+ ${!i.cancelled&&(byId('tenants',i.tenantId)?.sendVia||'wa')!=='none'?`<button class="btn" onclick="invPDF('${id}','t')">📨 Send to tenant (${byId('tenants',i.tenantId)?.sendVia==='email'?'Email':'WhatsApp'})</button>`:''}<button class="btn alt" onclick="invPDF('${id}',1)">📤 Share (e.g. to Ahmed)</button><button class="btn alt" onclick="invPDF('${id}')">📄 Save PDF to Downloads</button>
+ ${i.cancelled?`<div class="card" style="background:#f3f4f6"><b>Cancelled ${fd(i.cancelled.date)}</b><p class="s">Reason: ${esc(i.cancelled.reason)}</p></div>`:`<button class="btn red" onclick="cxlInv('${id}')">Cancel this invoice</button>`}`)}
 function pay(id){const a=+v('pa');if(!a)return toast('Enter amount');byId('invoices',id).payments.push({date:v('pd'),amount:a,note:v('pn')});save();toast('Payment saved');viewInv(id);refresh()}
 function unpay(id,n){if(!confirm('Remove this payment?'))return;byId('invoices',id).payments.splice(n,1);save();viewInv(id);refresh()}
-function delInv(id){if(!confirm('Delete this invoice? This cannot be undone.'))return;D.invoices=D.invoices.filter(i=>i.id!==id);save();close();refresh()}
+function cxlInv(id){const i=byId('invoices',id);if(i.payments.length)return toast('Remove its payments first, then cancel');const r=prompt('Reason for cancelling '+i.no+' (e.g. wrong amount)');if(!r||!r.trim())return toast('A reason is needed');i.cancelled={date:today(),reason:r.trim()};save();toast(i.no+' cancelled');viewInv(id);refresh()}
 function refresh(){if(tab!=='tenants')({home,inv,set:settings})[tab]()}
 
 // ---------- settings ----------
@@ -229,7 +229,8 @@ function settings(){
  <label>Google link</label><input value="${esc(D.set.gurl)}" placeholder="https://script.google.com/…/exec" onchange="D.set.gurl=this.value.trim();save()">
  <label>PIN</label><input type="password" value="${esc(D.set.gpin)}" onchange="D.set.gpin=this.value.trim();save()">
  <button class="btn" onclick="sync(1)">☁ Back up now</button><button class="btn alt" onclick="gRestore()">⤓ Restore from Google</button></div>
- <h2>File backup</h2><div class="card"><p class="s">Extra safety copy you can keep on WhatsApp/email.</p><button class="btn" onclick="backup()">⬇ Download backup</button><button class="btn alt" onclick="$('#rf').click()">⬆ Restore from backup</button><input type="file" id="rf" accept=".json" hidden onchange="restore(this.files[0])"></div>`}
+ <h2>Trial reset</h2><div class="card"><p class="s">Deletes every invoice and payment and restarts numbering at 001. Tenants, landlords and banks are kept.</p><button class="btn red" onclick="wipeInv()">🗑 Delete ALL invoices</button></div>
+ <h2>File backup</h2><div class="card"><p class="s">Extra safety copy you can keep on WhatsApp/email.</p><button class="btn" onclick="backup()">⬇ Download backup</button><button class="btn alt" onclick="$('#rf').click()">⬆ Restore backup / Import file</button><input type="file" id="rf" accept=".json" hidden onchange="restore(this.files[0])"></div>`}
 function form(title,fields,obj,onSave,onDel){sheet(`<h3>${title}</h3>${fields.map(([k,l,t])=>t==='ll'?`<label>${l}</label><select id="f_${k}">${opts(D.landlords,obj[k],x=>x.name)}</select>`:t==='yn'?`<label>${l}</label><select id="f_${k}"><option value="">No VAT</option><option value="1" ${obj[k]?'selected':''}>Add VAT</option></select>`:t==='chk'?`<div class="chk"><input type="checkbox" id="f_${k}" ${obj[k]?'checked':''}><span>${l}</span></div>`:`<label>${l}</label>${t==='ta'?`<textarea id="f_${k}" rows="3">${esc(obj[k])}</textarea>`:`<input id="f_${k}" value="${esc(obj[k])}">`}`).join('')}<button class="btn" id="fs">Save</button>${onDel?'<button class="btn red" id="fd">Delete</button>':''}`);
  $('#fs').onclick=()=>{const o={};fields.forEach(([k,,t])=>o[k]=t==='ll'?v('f_'+k):t==='yn'?!!v('f_'+k):t==='chk'?$('#f_'+k).checked:v('f_'+k));onSave(o);save();close();settings()};if(onDel)$('#fd').onclick=()=>{if(confirm('Delete?')){onDel();save();close();settings()}}}
 function crud(col,id,o){if(id)Object.assign(byId(col,id),o);else D[col].push({id:uid(),...o})}
@@ -241,8 +242,13 @@ const LK={properties:'property',locations:'location',units:'unit'};
 function lAdd(k){const n=prompt('Name');if(n&&n.trim()&&!D.lists[k].includes(n.trim())){D.lists[k].push(n.trim());save();settings()}}
 function lEdit(k,j){const o=D.lists[k][j],n=prompt('Rename',o);if(n&&n.trim()){D.lists[k][j]=n.trim();D.tenants.forEach(t=>{if(t[LK[k]]===o)t[LK[k]]=n.trim()});save();settings()}}
 function lDel(k,j){const o=D.lists[k][j];if(D.tenants.some(t=>t[LK[k]]===o))return toast('In use by a tenant');D.lists[k].splice(j,1);save();settings()}
+function wipeInv(){if(prompt('This deletes ALL '+D.invoices.length+' invoices and payments. Type DELETE to confirm')!=='DELETE')return toast('Cancelled');D.invoices=[];D.tenants.forEach(t=>{t.seqs={};delete t.seq});save();toast('All invoices deleted – numbering restarts at 001');settings()}
 function backup(){const b=new Blob([JSON.stringify(D)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`tenant-backup-${today()}.json`;a.click()}
-function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.tenants)throw 0;if(confirm('Replace all data on this phone with the backup?')){D=x;save();toast('Restored');go('home')}}catch(e){toast('Not a valid backup file')}};r.readAsText(f)}
+function merge(x){const map={};let n=0;const nm=o=>(o.name||o.label||'').toLowerCase();
+ for(const k of ['landlords','charges','banks','tenants']){(x[k]||[]).forEach(o=>{o={...o};if(o.landlordId)o.landlordId=map[o.landlordId]||o.landlordId;if(o.bankId)o.bankId=map[o.bankId]||o.bankId;if(o.lines)o.lines=o.lines.map(l=>({...l,chargeId:map[l.chargeId]||l.chargeId}));
+  const ex=D[k].find(e=>nm(e)===nm(o)&&(k!=='banks'||e.accNo===o.accNo));if(ex){map[o.id]=ex.id;return}if(D[k].some(e=>e.id===o.id)){const id=uid();map[o.id]=id;o.id=id}D[k].push(o);n++})}
+ save();toast(n+' items imported');go('home')}
+function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(x.import)return merge(x);if(!x.tenants)throw 0;if(confirm('Replace all data on this phone with the backup?')){D=x;save();toast('Restored');go('home')}}catch(e){toast('Not a valid backup file')}};r.readAsText(f)}
 
 // ---------- notifications ----------
 async function notify(t,b){toast(t);try{if(Notification.permission==='default')await Notification.requestPermission();if(Notification.permission==='granted'){const r=await navigator.serviceWorker?.ready;r?r.showNotification(t,{body:b,icon:'icon.svg'}):new Notification(t,{body:b})}}catch(e){}}
@@ -278,9 +284,9 @@ function invPDF(id,share){
  y=Math.max(y+8,200);doc.setFillColor(240,244,245);doc.roundedRect(15,y,180,38,3,3,'F');doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('PAYMENT DETAILS',20,y+8);doc.setFont('helvetica','normal');doc.setFontSize(9);
  [['Bank',B.bank],['Account name',B.accName],['Account no.',B.accNo],['Branch',B.branch],['Sort code',B.sort],['SWIFT',B.swift]].filter(x=>x[1]).forEach(([k,val],n)=>{const cx=n<3?20:110,cy=y+15+(n%3)*6.5;doc.setTextColor(110);doc.text(k,cx,cy);doc.setTextColor(20);doc.text(val,cx+28,cy)});
  doc.setFontSize(9);doc.setTextColor(110);doc.text('Please use '+i.no+' as your payment reference.'+(i.note?'  '+i.note:''),15,y+48);doc.text('Thank you.',15,285);
- const st=status(i)[1];if(st==='paid')stamp(doc,'PAID',[22,163,74]);else if(paidOf(i)>0)stamp(doc,'PARTIALLY PAID',[217,119,6]);
+ const st=status(i)[1];if(st==='cxl')stamp(doc,'CANCELLED',[220,38,38]);else if(st==='paid')stamp(doc,'PAID',[22,163,74]);else if(paidOf(i)>0)stamp(doc,'PARTIALLY PAID',[217,119,6]);
  const t=byId('tenants',i.tenantId);if(share==='t')return sendT(doc,i.no+'.pdf',t,`Dear ${T.name}, please find attached invoice ${i.no} for ${i.period||fd(i.date)}. Amount due: ${fmt(i.totalZMW)} by ${fd(i.due)}. Thank you.`);out(doc,i.no+'.pdf',share)}
-function stEvents(id){const ev=[];D.invoices.filter(i=>i.tenantId===id).forEach(i=>{ev.push({d:i.date,desc:i.no+(i.period?' – '+i.period:'')+(i.currency==='USD'?` ($${i.total.toFixed(2)} @ ${i.rate.toFixed(2)})`:''),dr:i.totalZMW,cr:0});i.payments.forEach(p=>ev.push({d:p.date,desc:'Payment – '+i.no+(p.note?' ('+p.note+')':''),dr:0,cr:+p.amount}))});return ev.sort((a,b)=>a.d.localeCompare(b.d)||b.dr-a.dr)}
+function stEvents(id){const ev=[];D.invoices.filter(i=>i.tenantId===id).forEach(i=>{if(i.cancelled)return ev.push({d:i.date,desc:i.no+' – CANCELLED',dr:0,cr:0});ev.push({d:i.date,desc:i.no+(i.period?' – '+i.period:'')+(i.currency==='USD'?` ($${i.total.toFixed(2)} @ ${i.rate.toFixed(2)})`:''),dr:i.totalZMW,cr:0});i.payments.forEach(p=>ev.push({d:p.date,desc:'Payment – '+i.no+(p.note?' ('+p.note+')':''),dr:0,cr:+p.amount}))});return ev.sort((a,b)=>a.d.localeCompare(b.d)||b.dr-a.dr)}
 function statementPDF(id,share){
  const t=byId('tenants',id),L=byId('landlords',t.landlordId),{jsPDF}=window.jspdf,doc=new jsPDF();
 const ev=stEvents(id);
