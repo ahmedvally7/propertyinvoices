@@ -47,13 +47,15 @@ input,select,textarea{width:100%;padding:14px;font-size:16px;border:1px solid va
 <script>
 // ---------- data ----------
 const K='tia_v1';
-let D=JSON.parse(localStorage.getItem(K)||'null')||{landlords:[],banks:[],charges:[{id:'c1',name:'Rent',vat:false},{id:'c2',name:'VAT-able Rent',vat:true},{id:'c3',name:'Water',vat:false},{id:'c4',name:'Electricity',vat:false},{id:'c5',name:'Service Charge',vat:true}],tenants:[],invoices:[],set:{autoSave:true,dueDays:7,vat:16}};
+let D=JSON.parse(localStorage.getItem(K)||'null')||{landlords:[],banks:[],charges:[{id:'c1',name:'Rent',vat:false},{id:'c2',name:'VAT-able Rent',vat:true},{id:'c3',name:'Water',vat:false},{id:'c4',name:'Electricity',vat:false},{id:'c5',name:'Service Charge',vat:true},{id:'c6',name:'Utilities',vat:false},{id:'c7',name:'Utilities (VAT)',vat:true}],tenants:[],invoices:[],set:{autoSave:true,dueDays:7,vat:16}};
+[{id:'c6',name:'Utilities',vat:false},{id:'c7',name:'Utilities (VAT)',vat:true}].forEach(c=>{if(!D.charges.some(x=>x.name===c.name))D.charges.push(D.charges.some(x=>x.id===c.id)?{...c,id:uid()}:c)});
 D.lists=D.lists||{properties:[],locations:[],units:[]};
 let syncT;const save=()=>{localStorage.setItem(K,JSON.stringify(D));D.dirty=1;localStorage.setItem(K,JSON.stringify(D));clearTimeout(syncT);syncT=setTimeout(sync,3000)};
 async function sync(manual){const g=D.set.gurl,p=D.set.gpin;if(!g||!p){if(manual)toast('Add the Google link and PIN first');return}if(!navigator.onLine){if(manual)toast('Offline – will back up when online');return}
  try{const{dirty,...data}=D;const r=await(await fetch(g,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({pin:p,data})})).json();if(!r.ok)throw r.error;D.dirty=0;D.set.lastSync=new Date().toISOString();localStorage.setItem(K,JSON.stringify(D));if(manual)toast('Backed up to Google ✓');if(tab==='set')settings()}catch(e){if(manual)toast('Backup failed: '+(e.message||e))}}
 async function gRestore(){if(!D.set.gurl||!D.set.gpin)return toast('Add the Google link and PIN first');if(!confirm('Replace ALL data on this phone with the Google backup?'))return;
- try{const r=await(await fetch(D.set.gurl+'?pin='+encodeURIComponent(D.set.gpin))).json();if(!r.ok)throw r.error;const set={...r.data.set,gurl:D.set.gurl,gpin:D.set.gpin};D=r.data;D.set=set;D.lists=D.lists||{properties:[],locations:[],units:[]};localStorage.setItem(K,JSON.stringify(D));toast('Restored from Google ✓');go('home')}catch(e){toast('Restore failed: '+(e.message||e))}}
+ try{const r=await(await fetch(D.set.gurl+'?pin='+encodeURIComponent(D.set.gpin))).json();if(!r.ok)throw r.error;const set={...r.data.set,gurl:D.set.gurl,gpin:D.set.gpin};D=r.data;D.set=set;[{id:'c6',name:'Utilities',vat:false},{id:'c7',name:'Utilities (VAT)',vat:true}].forEach(c=>{if(!D.charges.some(x=>x.name===c.name))D.charges.push(D.charges.some(x=>x.id===c.id)?{...c,id:uid()}:c)});
+D.lists=D.lists||{properties:[],locations:[],units:[]};localStorage.setItem(K,JSON.stringify(D));toast('Restored from Google ✓');go('home')}catch(e){toast('Restore failed: '+(e.message||e))}}
 addEventListener('online',()=>D.dirty&&sync());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const $=s=>document.querySelector(s);
@@ -288,6 +290,6 @@ const ev=stEvents(id);
  y+=16;doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...TEAL);doc.text('Balance due: '+fmt(bal),192,y,{align:'right'});
  const nm=`${prefix(t)}-STATEMENT-${today()}.pdf`;if(share==='t')return sendT(doc,nm,t,`Dear ${t.name}, please find attached your statement as at ${fd(today())}. Balance due: ${fmt(bal)}. Thank you.`);out(doc,nm,share)}
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});let r0=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(r0){r0=false;location.reload()}})}
 go('home');
 </script></body></html>
