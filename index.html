@@ -14,7 +14,7 @@ header .hm{width:42px;height:42px;border-radius:12px;border:0;background:#ffffff
 header h1{margin:0;font-size:19px;font-weight:650;letter-spacing:-.01em}header p{margin:1px 0 0;opacity:.75;font-size:12.5px}
 main{padding:16px;max-width:680px;margin:auto}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:none;padding:9px 0 11px;font-size:11.5px;color:var(--m);font-family:inherit;font-weight:500}
+nav button{flex:1;min-width:0;border:0;background:none;padding:9px 0 11px;font-size:11.5px;color:var(--m);font-family:inherit;font-weight:500}
 nav button svg{display:block;margin:0 auto 3px;width:22px;height:22px}
 nav button.on{color:var(--db);font-weight:700}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
@@ -93,23 +93,23 @@ async function withLoad(msg,fn){const e=document.createElement('div');e.classNam
 
 // ================= POP-UPS & BACK BUTTON =================
 let reloadPending=false;
-function sheet(title,html){let s=$('#sh');if(!s){s=document.createElement('div');s.className='sheet';s.id='sh';s.onclick=e=>{if(e.target===s)close()};document.body.append(s);document.body.classList.add('lock')}
- s.innerHTML=`<div role="dialog" aria-modal="true"><div class="sh-h"><h3>${title}</h3><button class="x" onclick="close()" aria-label="Close">✕</button></div><div class="sh-b">${html}</div></div>`;return s}
-function close(){const s=$('#sh');if(s){s.remove();document.body.classList.remove('lock')}if(reloadPending)location.reload()}
+function sheet(title,html){let s=$('#sh');if(!s){s=document.createElement('div');s.className='sheet';s.id='sh';s.onclick=e=>{if(e.target===s)closeSheet()};document.body.append(s);document.body.classList.add('lock')}
+ s.innerHTML=`<div role="dialog" aria-modal="true"><div class="sh-h"><h3>${title}</h3><button class="x" onclick="closeSheet()" aria-label="Close">✕</button></div><div class="sh-b">${html}</div></div>`;return s}
+function closeSheet(){const s=$('#sh');if(s){s.remove();document.body.classList.remove('lock')}if(reloadPending)location.reload()}
 const stack=[];let cur=['home'];
 function nav(p){if(JSON.stringify(cur)!==JSON.stringify(p))stack.push(cur);cur=p}
 history.replaceState({g:0},'');history.pushState({g:1},'');
 addEventListener('popstate',()=>{
- if($('#sh')){close();history.pushState({g:1},'');return}
+ if($('#sh')){closeSheet();history.pushState({g:1},'');return}
  const p=stack.pop();if(!p){if(cur[0]!=='home'){cur=['home'];home(1);history.pushState({g:1},'')}else history.back();return}
  cur=p;(p[0]==='tenant'?()=>tenantView(p[1],1):()=>go(p[0],1))();history.pushState({g:1},'')});
 
 // ================= NAV =================
-const IC={home:'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4"/>',tenants:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .7 3.2 2.6 3.5 5.5"/>',inv:'<path d="M6 2h9l5 5v15H6zM15 2v5h5M9 12h8M9 16h8"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-2.7 1.1V21a2 2 0 11-4 0v-.1A1.6 1.6 0 009 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1A1.6 1.6 0 003 14.2H3a2 2 0 110-4h.1A1.6 1.6 0 004.6 9a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1A1.6 1.6 0 009 4.6V4.5a2 2 0 114 0v.1a1.6 1.6 0 002.7 1.1l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V10a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/>'};
-const tabs=[['home','Home'],['tenants','Tenants'],['inv','Invoices'],['set','Settings']];
+const IC={home:'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4"/>',tenants:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .7 3.2 2.6 3.5 5.5"/>',inv:'<path d="M6 2h9l5 5v15H6zM15 2v5h5M9 12h8M9 16h8"/>',log:'<path d="M4 6h16M4 12h16M4 18h10"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-2.7 1.1V21a2 2 0 11-4 0v-.1A1.6 1.6 0 009 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1A1.6 1.6 0 003 14.2H3a2 2 0 110-4h.1A1.6 1.6 0 004.6 9a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1A1.6 1.6 0 009 4.6V4.5a2 2 0 114 0v.1a1.6 1.6 0 002.7 1.1l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V10a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/>'};
+const tabs=[['home','Home'],['tenants','Tenants'],['inv','Invoices'],['log','Log'],['set','Settings']];
 let tab='home';
-function go(t,back){if(!back)nav([t]);tab=t;$('#nav').innerHTML=tabs.map(([k,l])=>`<button class="${k===t?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>${l}</button>`).join('');$('#ttl').textContent=tabs.find(x=>x[0]===t)[1];$('#sub').textContent='';window.scrollTo(0,0);({home,tenants,inv,set:settings})[t]()}
-function refresh(){if($('#sh'))return;cur[0]==='tenant'?tenantView(cur[1],1):({home,tenants,inv,set:settings})[tab]()}
+function go(t,back){if(!back)nav([t]);tab=t;$('#nav').innerHTML=tabs.map(([k,l])=>`<button class="${k===t?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>${l}</button>`).join('');$('#ttl').textContent=tabs.find(x=>x[0]===t)[1];$('#sub').textContent='';window.scrollTo(0,0);({home,tenants,inv,log:logView,set:settings})[t]()}
+function refresh(){if($('#sh'))return;cur[0]==='tenant'?tenantView(cur[1],1):({home,tenants,inv,log:logView,set:settings})[tab]()}
 
 // ================= HOME =================
 const mKey=d=>d.slice(0,7),mLab=k=>new Date(k+'-01').toLocaleDateString('en-GB',{month:'short',year:'2-digit'}).toUpperCase();
@@ -162,8 +162,8 @@ function saveTenant(id){
  const lines=D.charges.filter(c=>$('#lc_'+c.id).checked).map(c=>({chargeId:c.id,amount:+$('#la_'+c.id).value||0}));
  const o={name:n,corporate:!!v('tc'),phone:v('tp'),email:v('te'),tpin:v('tt'),property:v('tpr'),location:v('tl'),unit:v('tu'),landlordId:v('tld'),bankId:v('tb'),currency:v('tcu'),sendVia:v('tsv'),lines};
  if(id)Object.assign(byId('tenants',id),o);else D.tenants.push({id:uid(),seqs:{},...o});
- addLog((id?'Tenant updated':'Tenant added')+' – '+n);save();close();toast('Saved');id?tenantView(id,1):tenants()}
-function delTenant(id){if(D.invoices.some(i=>i.tenantId===id))return toast('This tenant has invoices – cannot delete');if(confirm('Delete this tenant?')){const t=byId('tenants',id);D.tenants=D.tenants.filter(x=>x.id!==id);addLog('Tenant deleted – '+t.name);save();close();go('tenants')}}
+ addLog((id?'Tenant updated':'Tenant added')+' – '+n);save();closeSheet();toast('Saved');id?tenantView(id,1):tenants()}
+function delTenant(id){if(D.invoices.some(i=>i.tenantId===id))return toast('This tenant has invoices – cannot delete');if(confirm('Delete this tenant?')){const t=byId('tenants',id);D.tenants=D.tenants.filter(x=>x.id!==id);addLog('Tenant deleted – '+t.name);save();closeSheet();go('tenants')}}
 function tenantView(id,back){
  const t=byId('tenants',id);if(!t)return go('tenants');if(!back)nav(['tenant',id]);
  const inv=D.invoices.filter(i=>i.tenantId===id).sort((a,b)=>b.date.localeCompare(a.date));const bal=inv.reduce((s,i)=>s+balOf(i),0);
@@ -215,12 +215,12 @@ function build(t,date,period,lines,boz,note,cur){
 async function makeInv(){
  const t=byId('tenants',v('it')),lines=readLines('i'),cur=v('icur');if(!lines.length)return toast('Tick at least one charge with an amount');
  let boz=0;if(cur==='USD'){boz=+v('boz');if(!boz)return toast('Enter the Access Bank rate')}
- const i=build(t,v('id'),v('ip'),lines,boz,v('in'),cur);save();close();
+ const i=build(t,v('id'),v('ip'),lines,boz,v('in'),cur);save();closeSheet();
  if(D.set.autoSave)await invPDF(i.id);notify('Tenant invoice created',`${i.no} · ${t.name} · ${fmt(i.totalZMW)}`);viewInv(i.id)}
 function bulk(){
  const ts=D.tenants.filter(t=>t.lines.length).sort((a,b)=>a.name.localeCompare(b.name));if(!ts.length)return toast('No tenants with monthly charges set');
  sheet('Bill everyone',`<p class="s" style="margin-top:0">Creates one invoice per ticked tenant using their saved monthly charges and default currency.</p>
- <div class="card">${ts.map(t=>{const sum=t.lines.reduce((s,l)=>s+l.amount,0);return`<label class="row" style="margin:8px 0;color:var(--t)"><input type="checkbox" class="ck" id="bt_${t.id}" checked><span class="sp">${esc(t.name)}</span><span class="s">${fmt(sum,t.currency)}</span></label>`}).join('')}</div>
+ <div class="card">${ts.map(t=>{const sum=t.lines.reduce((s,l)=>{const c=byId('charges',l.chargeId);return s+l.amount*(c?.vat?1+D.set.vat/100:1)},0);return`<label class="row" style="margin:8px 0;color:var(--t)"><input type="checkbox" class="ck" id="bt_${t.id}" checked><span class="sp">${esc(t.name)}</span><span class="s">${fmt(sum,t.currency)}${t.lines.some(l=>byId('charges',l.chargeId)?.vat)?' incl. VAT':''}</span></label>`}).join('')}</div>
  <label>Invoice date</label><input id="bd" type="date" value="${today()}">
  <label>Billing period</label><input id="bp" value="${new Date().toLocaleDateString('en-GB',{month:'long',year:'numeric'})}">
  ${ts.some(t=>t.currency==='USD')?rateBlock():''}<button class="btn" onclick="doBulk()">Create invoices</button>`)}
@@ -228,7 +228,7 @@ async function doBulk(){
  const ts=D.tenants.filter(t=>$('#bt_'+t.id)?.checked);if(!ts.length)return toast('Select at least one');
  let boz=0;if(ts.some(t=>t.currency==='USD')){boz=+v('boz');if(!boz)return toast('Enter the Access Bank rate')}
  const made=ts.map(t=>build(t,v('bd'),v('bp'),t.lines.map(l=>{const c=byId('charges',l.chargeId);return c&&{name:c.name,vat:c.vat,amount:l.amount}}).filter(x=>x&&x.amount),boz,'')).filter(i=>i.total>0);
- save();close();if(D.set.autoSave)for(const i of made){await invPDF(i.id);await new Promise(r=>setTimeout(r,600))}
+ save();closeSheet();if(D.set.autoSave)for(const i of made){await invPDF(i.id);await new Promise(r=>setTimeout(r,600))}
  notify('Tenant invoices created',`${made.length} invoices created`);filt='all';go('inv')}
 function viewInv(id){
  const i=byId('invoices',id),[s,c]=status(i),usd=i.currency==='USD',t=byId('tenants',i.tenantId);
@@ -239,12 +239,15 @@ function viewInv(id){
  ${i.cancelled?'<div class="big"><span>CANCELLED – not owed</span><span></span></div>':''}
  <div><span>Paid</span><span style="color:var(--g)">${fmt(paidOf(i))}</span></div><div class="big"><span>Balance</span><span style="color:${balOf(i)>0?'var(--r)':'var(--g)'}">${fmt(balOf(i))}</span></div></div>
  ${i.cancelled?'':`<label class="card row" style="color:var(--t);margin:0 0 12px"><input type="checkbox" class="ck" ${i.zra?'checked':''} onchange="setZra('${i.id}',this.checked)"><span>ZRA Smart Invoice produced</span></label>`}
- ${!i.cancelled&&balOf(i)>0?`<div class="card"><b>Record a payment (ZMW)</b><label>Amount</label><input id="pa" type="number" inputmode="decimal" value="${balOf(i)}"><label>Date</label><input id="pd" type="date" value="${today()}"><label>Reference / note</label><input id="pn"><button class="btn" onclick="pay('${id}')">Save payment</button></div>`:''}
- ${i.payments.length?`<h2>Payments</h2><div class="card">${i.payments.map((p,n)=>`<div class="item"><div class="sp"><div class="t">${fmt(p.amount)}</div><div class="s">${fd(p.date)} ${esc(p.note)}</div></div><button class="btn sm red" onclick="unpay('${id}',${n})">Remove</button></div>`).join('')}</div>`:''}
- ${i.cancelled?'':`<button class="btn" onclick="invPDF('${id}','t')">Share</button>`}
- <button class="btn alt" onclick="invPDF('${id}')">Save PDF to Downloads</button>
+ ${!i.cancelled&&balOf(i)>0?`<div class="card"><b>Record a payment (ZMW)</b><label>Amount</label><input id="pa" type="number" inputmode="decimal" value="${balOf(i)}"><label>Date paid</label><input id="pd" type="date" value="${today()}"><label>Paid by</label><div class="chips" id="pm">${['Cash','Mobile Money','Bank','Other'].map((m,n)=>`<button class="${n===2?'on':''}" onclick="document.querySelectorAll('#pm button').forEach(b=>b.classList.remove('on'));this.classList.add('on');$('#po').style.display=this.textContent==='Other'?'':'none'">${m}</button>`).join('')}</div>
+ <input id="po" placeholder="Describe other method (e.g. cheque)" style="display:none;margin-bottom:6px"><label>Reference / note</label><input id="pn" placeholder="e.g. bank ref, transaction ID"><button class="btn" onclick="pay('${id}')">Save payment</button></div>`:''}
+ ${i.payments.length?`<h2>Payments</h2><div class="card">${i.payments.map((p,n)=>`<div class="item"><div class="sp"><div class="t">${fmt(p.amount)} <span class="s">· ${esc(p.method||'—')}</span></div><div class="s">${rcpNo(i,n)} · paid ${fd(p.date)} ${esc(p.note)}</div></div><button class="btn sm alt" onclick="rcpPDF('${id}',${n})">Receipt</button><button class="btn sm alt" onclick="rcpPDF('${id}',${n},'t')">Share</button><button class="btn sm red" onclick="unpay('${id}',${n})">✕</button></div>`).join('')}</div>`:''}
+ ${i.payments.length&&!i.cancelled?`<label class="card row" style="color:var(--t);margin:12px 0 0"><input type="checkbox" class="ck" id="wp" checked><span>Show payments on the invoice PDF</span></label>`:''}
+ ${i.cancelled?'':`<button class="btn" onclick="invPDF('${id}','t',$('#wp')?.checked)">Share invoice</button>`}
+ <button class="btn alt" onclick="invPDF('${id}','',$('#wp')?.checked)">Save invoice PDF</button>
  ${i.cancelled?`<div class="card" style="background:#f3f0ea"><b>Cancelled ${fd(i.cancelled.date)}</b><p class="s">Reason: ${esc(i.cancelled.reason)}</p></div>`:`<button class="btn red" onclick="cxlInv('${id}')">Cancel this invoice</button>`}`)}
-function pay(id){const a=+v('pa');if(!a)return toast('Enter amount');const i=byId('invoices',id);i.payments.push({date:v('pd'),amount:a,note:v('pn')});addLog('Payment recorded – '+i.snap.tenant.name+' – '+i.no+' – '+fmt(a));save();toast('Payment saved');viewInv(id);refreshUnder()}
+const rcpNo=(i,n)=>'RCP-'+i.no+'-'+String.fromCharCode(65+n);
+function pay(id){const a=+v('pa');if(!a)return toast('Enter amount');const i=byId('invoices',id);let m=$('#pm .on')?.textContent||'Bank';if(m==='Other'){m=v('po');if(!m)return toast('Describe the other payment method')}i.payments.push({date:v('pd'),amount:a,note:v('pn'),method:m,id:uid()});addLog('Payment recorded – '+i.snap.tenant.name+' – '+i.no+' – '+fmt(a));save();toast('Payment saved');viewInv(id);refreshUnder()}
 function unpay(id,n){if(!confirm('Remove this payment?'))return;const i=byId('invoices',id),p=i.payments.splice(n,1)[0];addLog('Payment removed – '+i.snap.tenant.name+' – '+i.no+' – '+fmt(p.amount));save();viewInv(id);refreshUnder()}
 function cxlInv(id){const i=byId('invoices',id);if(i.payments.length)return toast('Remove its payments first, then cancel');const r=prompt('Reason for cancelling '+i.no+' (e.g. wrong amount)');if(!r||!r.trim())return toast('A reason is needed');i.cancelled={date:today(),reason:r.trim()};addLog('Invoice cancelled – '+i.no+' – '+r.trim());save();toast(i.no+' cancelled');viewInv(id);refreshUnder()}
 function refreshUnder(){const s=$('#sh');if(!s)return refresh();s.style.display='none';const h=s;h.id='shx';refresh();h.id='sh';s.style.display=''}
@@ -255,7 +258,7 @@ function stPick(id){const t=byId('tenants',id),first=D.invoices.filter(i=>i.tena
  <div class="chips" style="margin-top:12px">${[['This month',0],['Last 3 months',2],['This year','y'],['Everything','a']].map(([n,k])=>`<button onclick="stQuick('${k}','${first}')">${n}</button>`).join('')}</div>
  <button class="btn" onclick="stView('${id}')">View statement</button><button class="btn alt" onclick="statementPDF('${id}','t')">Share</button><button class="btn alt" onclick="statementPDF('${id}')">Save PDF to Downloads</button>`)}
 function stQuick(k,first){const n=new Date();let f=k==='a'?first:k==='y'?n.getFullYear()+'-01-01':new Date(n.getFullYear(),n.getMonth()-k,1).toLocaleDateString('en-CA');$('#sf').value=f;$('#st').value=today()}
-function stEvents(id,from,to){const ev=[];D.invoices.filter(i=>i.tenantId===id).forEach(i=>{if(i.cancelled)return ev.push({d:i.date,desc:i.no+' – CANCELLED',dr:0,cr:0});ev.push({d:i.date,desc:i.no+(i.period?' – '+i.period:'')+(i.currency==='USD'?` ($${i.total.toFixed(2)} @ ${i.rate.toFixed(2)})`:''),dr:i.totalZMW,cr:0});i.payments.forEach(p=>ev.push({d:p.date,desc:'Payment – '+i.no+(p.note?' ('+p.note+')':''),dr:0,cr:+p.amount}))});
+function stEvents(id,from,to){const ev=[];D.invoices.filter(i=>i.tenantId===id).forEach(i=>{if(i.cancelled)return ev.push({d:i.date,desc:i.no+' – CANCELLED',dr:0,cr:0});ev.push({d:i.date,desc:i.no+(i.period?' – '+i.period:'')+(i.currency==='USD'?` ($${i.total.toFixed(2)} @ ${i.rate.toFixed(2)})`:''),dr:i.totalZMW,cr:0});i.payments.forEach(p=>ev.push({d:p.date,desc:'Payment'+(p.method?' ('+p.method+')':'')+' – '+i.no+(p.note?' – '+p.note:''),dr:0,cr:+p.amount}))});
  ev.sort((a,b)=>a.d.localeCompare(b.d)||b.dr-a.dr);from=from||'0000';to=to||'9999';const open=ev.filter(e=>e.d<from).reduce((s,e)=>s+e.dr-e.cr,0);return{open,ev:ev.filter(e=>e.d>=from&&e.d<=to)}}
 function stView(id){const t=byId('tenants',id),f=v('sf'),to=v('st'),{open,ev}=stEvents(id,f,to);let bal=open;
  sheet('Statement',`<p class="s" style="margin-top:0">${esc(t.name)} · ${fd(f)} – ${fd(to)}</p><div class="card"><div class="item"><div class="sp t">Opening balance</div><b>${fmt(open)}</b></div>${ev.map(e=>{bal+=e.dr-e.cr;return`<div class="item"><div class="sp"><div class="t">${esc(e.desc)}</div><div class="s">${fd(e.d)}</div></div><div style="text-align:right">${e.dr?`<div>${fmt(e.dr)}</div>`:e.cr?`<div style="color:var(--g)">−${fmt(e.cr)}</div>`:'<div class="s">—</div>'}<div class="s">bal ${fmt(bal)}</div></div></div>`}).join('')}</div>
@@ -283,10 +286,15 @@ function settings(){
  <label>PIN</label><input type="password" value="${esc(D.set.gpin)}" onchange="D.set.gpin=this.value.trim();save()">
  <button class="btn alt" onclick="gRestore()">Reload everything from Google</button>`)+
  sec('fb','File backup',`<p class="s" style="margin-top:0">Extra safety copy you can keep on WhatsApp/email, or import a file Claude prepared.</p><button class="btn alt" onclick="backup()">Download backup file</button><button class="btn alt" onclick="$('#rf').click()">Restore backup / Import file</button><input type="file" id="rf" accept=".json,application/json" hidden onchange="restore(this.files[0]);this.value=''">`)+
- sec('lg','Activity log',D.log.length?D.log.slice(0,200).map(l=>`<div class="log"><b>${esc(l.m)}</b><br>${new Date(l.t).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>`).join(''):'<div class="s">Nothing yet</div>')+
  sec('tr','Trial reset',`<p class="s" style="margin-top:0">Deletes every invoice and payment and restarts numbering at 001. Tenants, landlords and banks are kept.</p><button class="btn red" onclick="wipeInv()">Delete ALL invoices</button>`)}
+let logF={from:'',to:'',n:20,q:''};
+function logView(){const l=[...D.log].sort((a,b)=>b.t.localeCompare(a.t)).filter(x=>(!logF.from||x.t.slice(0,10)>=logF.from)&&(!logF.to||x.t.slice(0,10)<=logF.to)&&(!logF.q||x.m.toLowerCase().includes(logF.q.toLowerCase())));
+ $('#m').innerHTML=`<div class="card"><div class="row"><div class="sp"><label style="margin-top:0">From</label><input type="date" value="${logF.from}" onchange="logF.from=this.value;logF.n=20;logView()"></div><div class="sp"><label style="margin-top:0">To</label><input type="date" value="${logF.to}" onchange="logF.to=this.value;logF.n=20;logView()"></div></div>
+ <label>Search</label><input placeholder="e.g. payment, tenant name" value="${esc(logF.q)}" onchange="logF.q=this.value;logF.n=20;logView()">${logF.from||logF.to||logF.q?`<button class="btn sm alt" style="margin-top:10px" onclick="logF={from:'',to:'',n:20,q:''};logView()">Clear filters</button>`:''}</div>
+ <div class="card">${l.slice(0,logF.n).map(x=>`<div class="log"><b>${esc(x.m)}</b><br>${new Date(x.t).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>`).join('')||'<div class="s">Nothing found</div>'}</div>
+ ${l.length>logF.n?`<button class="btn alt" onclick="logF.n+=20;logView()">Show 20 more (${l.length-logF.n} left)</button>`:''}<p class="s" style="text-align:center">${Math.min(l.length,logF.n)} of ${l.length} shown</p>`}
 function form(title,fields,obj,onSave,onDel){sheet(title,`${fields.map(([k,l,t])=>t==='yn'?`<label>${l}</label><select id="f_${k}"><option value="">No VAT</option><option value="1" ${obj[k]?'selected':''}>Add VAT</option></select>`:`<label>${l}</label>${t==='ta'?`<textarea id="f_${k}" rows="3">${esc(obj[k])}</textarea>`:`<input id="f_${k}" value="${esc(obj[k])}">`}`).join('')}<button class="btn" id="fs">Save</button>${onDel?'<button class="btn red" id="fd">Delete</button>':''}`);
- $('#fs').onclick=()=>{const o={};fields.forEach(([k,,t])=>o[k]=t==='yn'?!!v('f_'+k):v('f_'+k));if(onSave(o)===false)return;save();close();settings()};if(onDel)$('#fd').onclick=()=>{if(confirm('Delete?')){if(onDel()===false)return;save();close();settings()}}}
+ $('#fs').onclick=()=>{const o={};fields.forEach(([k,,t])=>o[k]=t==='yn'?!!v('f_'+k):v('f_'+k));if(onSave(o)===false)return;save();closeSheet();settings()};if(onDel)$('#fd').onclick=()=>{if(confirm('Delete?')){if(onDel()===false)return;save();closeSheet();settings()}}}
 function crud(col,id,o,what){if(id)Object.assign(byId(col,id),o);else D[col].push({id:uid(),...o});addLog(what+(id?' updated':' added')+' – '+(o.name||o.label))}
 const used=(k,id)=>D.tenants.some(t=>t[k]===id);
 function llForm(id){const o=id?byId('landlords',id):{};open.ll=1;form(id?'Edit landlord':'New landlord',[['name','Full name / company'],['tpin','Landlord TPIN'],['phone','Phone'],['email','Email'],['address','Address','ta']],o,x=>{if(!x.name){toast('Enter a name');return false}crud('landlords',id,x,'Landlord')},id&&(()=>{if(used('landlordId',id)){toast('In use by a tenant');return false}D.landlords=D.landlords.filter(x=>x.id!==id);addLog('Landlord deleted – '+o.name)}))}
@@ -353,7 +361,7 @@ function stamp(doc,txt,col){doc.saveGraphicsState();doc.setGState(new doc.GState
 function pdfHead(doc,title,L){doc.setFillColor(...DB);doc.rect(0,0,210,38,'F');doc.setTextColor(251,248,241);doc.setFont('helvetica','bold');doc.setFontSize(24);doc.text(title,15,22);
  doc.setFontSize(11);doc.text(L.name||'',195,14,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(9);[S(L.address).replace(/\n/g,', '),L.phone,L.email,L.tpin&&'TPIN: '+L.tpin].filter(Boolean).forEach((s,n)=>doc.text(s,195,20+n*4.5,{align:'right'}));doc.setTextColor(30)}
 function kv(doc,x,y,k,val){doc.setFontSize(8);doc.setTextColor(138,117,99);doc.text(k.toUpperCase(),x,y);doc.setFontSize(11);doc.setTextColor(30);doc.text(String(val||'—'),x,y+5)}
-function invPDF(id,share){
+function invPDF(id,share,wp){
  const i=byId('invoices',id),{jsPDF}=window.jspdf,doc=new jsPDF(),T=i.snap.tenant,B=i.snap.bank,cur=i.currency,f=n=>fmt(n,cur),hasVat=i.vat>0;
  pdfHead(doc,'INVOICE',i.snap.landlord);
  kv(doc,15,50,'Invoice no.',i.no);kv(doc,70,50,'Date',fd(i.date));kv(doc,115,50,'Due date',fd(i.due));kv(doc,160,50,'Period',i.period);
@@ -361,17 +369,27 @@ function invPDF(id,share){
  const oy=(nl.length-1)*5;[T.phone,T.email,T.tpin&&'TPIN: '+T.tpin].filter(Boolean).forEach((s,n)=>doc.text(s,15,82+oy+n*4.5));[T.unit&&'Unit: '+T.unit,T.location].filter(Boolean).forEach((s,n)=>doc.text(doc.splitTextToSize(s,80)[0],115,82+n*4.5));
  let y=104;doc.setFillColor(...LB);doc.rect(15,y-6,180,9,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('DESCRIPTION',18,y);if(hasVat)doc.text('VAT',130,y);doc.text('AMOUNT ('+cur+')',192,y,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(10);
  i.lines.forEach(l=>{y+=10;doc.text(l.name,18,y);if(hasVat)doc.text(l.vat?D.set.vat+'%':'—',130,y);doc.text(f(l.amount),192,y,{align:'right'});doc.setDrawColor(234,223,207);doc.line(15,y+4,195,y+4)});
- y+=14;const r=(k,val,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(b?12:10);doc.text(k,113,y);doc.text(val,192,y,{align:'right'});y+=b?8:6};
+ y+=14;const r=(k,val,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(b?12:10);doc.text(doc.splitTextToSize(k,48)[0],113,y);doc.text(val,192,y,{align:'right'});y+=b?8:6};
  if(hasVat){r('Subtotal',f(i.sub));r('VAT '+D.set.vat+'%',f(i.vat))}r('Total ('+cur+')',f(i.total),1);
  if(cur==='USD'){y+=2;doc.setFillColor(...LB);doc.rect(110,y-5,85,22,'F');r('Exchange rate (USD to ZMW)',i.rate.toFixed(2));y+=2;doc.setTextColor(...DB);r('AMOUNT DUE (ZMW)',fmt(i.totalZMW),1);doc.setTextColor(30)}
  else{doc.setTextColor(...DB);y+=2;r('AMOUNT DUE (ZMW)',fmt(i.totalZMW),1);doc.setTextColor(30)}
- if(paidOf(i)>0&&!i.cancelled){r('Paid (ZMW)','-'+fmt(paidOf(i)));r('BALANCE (ZMW)',fmt(Math.max(0,balOf(i))),1)}
- y=Math.max(y+8,200);doc.setFillColor(...LB);doc.roundedRect(15,y,180,38,3,3,'F');doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('PAYMENT DETAILS',20,y+8);doc.setFont('helvetica','normal');doc.setFontSize(9);
+ if(wp&&paidOf(i)>0&&!i.cancelled){doc.setFontSize(8);doc.setTextColor(138,117,99);doc.text('PAYMENTS RECEIVED',113,y);doc.setTextColor(30);y+=5;i.payments.forEach((p,n)=>r(new Date(p.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'})+(p.method?' · '+p.method:''),'-'+fmt(p.amount)));r('BALANCE (ZMW)',fmt(Math.max(0,balOf(i))),1)}
+ y=Math.max(y+8,200);if(y>235){doc.addPage();y=20}doc.setFillColor(...LB);doc.roundedRect(15,y,180,38,3,3,'F');doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('PAYMENT DETAILS',20,y+8);doc.setFont('helvetica','normal');doc.setFontSize(9);
  [['Bank',B.bank],['Account name',B.accName],['Account no.',B.accNo],['Branch',B.branch],['Sort code',B.sort],['SWIFT',B.swift]].filter(x=>x[1]).forEach(([k,val],n)=>{const cx=n<3?20:110,cy=y+15+(n%3)*6.5;doc.setTextColor(138,117,99);doc.text(k,cx,cy);doc.setTextColor(30);doc.text(doc.splitTextToSize(val,52)[0],cx+28,cy)});
  doc.setFontSize(9);doc.setTextColor(138,117,99);doc.text('Please use '+i.no+' as your payment reference.'+(i.note?'  '+i.note:''),15,y+48);doc.text('Thank you.',15,285);
- const st=status(i)[1];if(st==='cxl')stamp(doc,'CANCELLED',[180,35,24]);else if(st==='paid')stamp(doc,'PAID',[46,125,50]);else if(paidOf(i)>0)stamp(doc,'PARTIALLY PAID',[178,106,0]);
+ const st=status(i)[1];if(st==='cxl')stamp(doc,'CANCELLED',[180,35,24]);else if(wp&&st==='paid')stamp(doc,'PAID',[46,125,50]);else if(wp&&paidOf(i)>0)stamp(doc,'PARTIALLY PAID',[178,106,0]);
  const t=byId('tenants',i.tenantId);if(share==='t')return sendT(doc,i.no+'.pdf',t,`Dear ${T.name}, please find attached invoice ${i.no} for ${i.period||fd(i.date)}. Amount due: ${fmt(i.totalZMW)} by ${fd(i.due)}. Thank you.`);
  addLog('Invoice PDF saved – '+i.no);save();out(doc,i.no+'.pdf')}
+function rcpPDF(id,n,share){
+ const i=byId('invoices',id),p=i.payments[n],{jsPDF}=window.jspdf,doc=new jsPDF(),T=i.snap.tenant,no=rcpNo(i,n),after=i.totalZMW-i.payments.slice(0,n+1).reduce((s,x)=>s+ +x.amount,0);
+ pdfHead(doc,'RECEIPT',i.snap.landlord);kv(doc,15,50,'Receipt no.',no);kv(doc,90,50,'Date paid',fd(p.date));kv(doc,150,50,'Paid by',p.method||'—');
+ doc.setFontSize(8);doc.setTextColor(138,117,99);doc.text('RECEIVED FROM',15,72);doc.setTextColor(30);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(doc.splitTextToSize(T.name,180).slice(0,2),15,78);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text([T.property,T.unit].filter(Boolean).join(' – '),15,90);
+ let y=106;doc.setFillColor(...LB);doc.roundedRect(15,y-8,180,22,3,3,'F');doc.setFontSize(11);doc.text('Amount received',20,y+5);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(...DB);doc.text(fmt(p.amount),190,y+6,{align:'right'});doc.setTextColor(30);doc.setFont('helvetica','normal');
+ y=134;const r=(k,val,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(10);doc.text(k,20,y);doc.text(val,190,y,{align:'right'});doc.setDrawColor(234,223,207);doc.line(15,y+3,195,y+3);y+=9};
+ r('For invoice',i.no+(i.period?' ('+i.period+')':''));r('Invoice amount (ZMW)',fmt(i.totalZMW));r('Paid before this receipt',fmt(i.totalZMW-after-p.amount));r('This payment',fmt(p.amount));r('Balance remaining (ZMW)',fmt(Math.max(0,after)),1);if(p.note)r('Reference',p.note);
+ if(after<=0.009)stamp(doc,'PAID IN FULL',[46,125,50]);doc.setFontSize(9);doc.setTextColor(138,117,99);doc.text('Thank you for your payment.',15,285);
+ const t=byId('tenants',i.tenantId);if(share==='t')return sendT(doc,no+'.pdf',t,`Dear ${T.name}, please find attached receipt ${no} for your payment of ${fmt(p.amount)} on ${fd(p.date)} against invoice ${i.no}. Thank you.`);
+ addLog('Receipt saved – '+no);save();out(doc,no+'.pdf')}
 function statementPDF(id,share){
  const t=byId('tenants',id),L=byId('landlords',t.landlordId)||{},{jsPDF}=window.jspdf,doc=new jsPDF(),f=v('sf'),to=v('st')||today(),{open,ev}=stEvents(id,f,to);
  pdfHead(doc,'STATEMENT',L);kv(doc,15,50,'Tenant',t.name);kv(doc,90,50,'Property',[t.property,t.unit].filter(Boolean).join(' – '));kv(doc,160,50,'Period',(f?fd(f)+' – ':'')+fd(to));
@@ -382,7 +400,7 @@ function statementPDF(id,share){
  const nm=`${prefix(t)}-STATEMENT-${to}.pdf`;if(share==='t')return sendT(doc,nm,t,`Dear ${t.name}, please find attached your statement ${f?'from '+fd(f)+' ':''}to ${fd(to)}. Balance due: ${fmt(bal)}. Thank you.`);out(doc,nm)}
 
 // ================= LOADING WRAPPERS, UPDATES, START =================
-for(const[f,m]of[['invPDF','Creating PDF…'],['statementPDF','Creating statement…'],['makeInv','Creating invoice…'],['doBulk','Creating invoices…'],['saveTenant','Saving…'],['stView','Building statement…']]){const o=window[f];window[f]=(...a)=>withLoad(m,()=>o(...a))}
+for(const[f,m]of[['invPDF','Creating PDF…'],['statementPDF','Creating statement…'],['makeInv','Creating invoice…'],['doBulk','Creating invoices…'],['saveTenant','Saving…'],['stView','Building statement…'],['rcpPDF','Creating receipt…']]){const o=window[f];window[f]=(...a)=>withLoad(m,()=>o(...a))}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>setInterval(()=>r.update(),120000));let had=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if($('#sh'))reloadPending=true;else location.reload()})}
 go('home',1);syncBadge();pull(true);if(D.dirty)push();
