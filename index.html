@@ -34,6 +34,7 @@ input,select,textarea{width:100%;padding:14px;font-size:16px;border:1px solid va
 .sheet>div{background:var(--bg);width:100%;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 30px;max-width:640px;margin:auto}
 .sheet h3{margin:4px 0 8px;font-size:20px}
 .empty{text-align:center;color:var(--m);padding:30px 10px}
+.load{position:fixed;inset:0;background:#fff9;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-weight:600;color:var(--p)}.load i{width:46px;height:46px;border:5px solid var(--pl);border-top-color:var(--p);border-radius:50%;animation:sp 0.8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:12px;z-index:20}
 .line{display:flex;gap:8px;align-items:center;margin:6px 0}.line input[type=number]{width:120px}
 .fab{position:fixed;right:18px;bottom:96px;width:60px;height:60px;border-radius:30px;border:0;background:var(--p);color:#fff;font-size:30px;box-shadow:0 4px 12px #0003;z-index:4}
@@ -52,10 +53,22 @@ let D=JSON.parse(localStorage.getItem(K)||'null')||{landlords:[],banks:[],charge
 D.lists=D.lists||{properties:[],locations:[],units:[]};
 let syncT;const save=()=>{localStorage.setItem(K,JSON.stringify(D));D.dirty=1;localStorage.setItem(K,JSON.stringify(D));clearTimeout(syncT);syncT=setTimeout(sync,3000)};
 async function sync(manual){const g=D.set.gurl,p=D.set.gpin;if(!g||!p){if(manual)toast('Add the Google link and PIN first');return}if(!navigator.onLine){if(manual)toast('Offline – will back up when online');return}
- try{const{dirty,...data}=D;const r=await(await fetch(g,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({pin:p,data})})).json();if(!r.ok)throw r.error;D.dirty=0;D.set.lastSync=new Date().toISOString();localStorage.setItem(K,JSON.stringify(D));if(manual)toast('Backed up to Google ✓');if(tab==='set')settings()}catch(e){if(manual)toast('Backup failed: '+(e.message||e))}}
+ const run=async()=>{try{const{dirty,...data}=D;const txt=await(await fetch(g,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({pin:p,data})})).text();let r;try{r=JSON.parse(txt)}catch(e){throw 'Google sent a web page instead of data – check the deployment is set to "Anyone" and is the latest version'}if(!r.ok)throw r.error;D.dirty=0;D.set.lastSync=new Date().toISOString();localStorage.setItem(K,JSON.stringify(D));if(manual)toast('Backed up to Google ✓');if(tab==='set')settings()}catch(e){if(manual)toast('Backup failed: '+(e.message||e))}};return manual?withLoad('Backing up to Google…',run):run()}
+function sheetMerge(sh){if(!sh)return 0;let n=0;const lc=x=>String(x||'').trim().toLowerCase(),set=(o,k,v)=>{if(v!==undefined&&String(v).trim()!==''&&o[k]!==String(v).trim()){o[k]=String(v).trim();n++}};
+ const ll=nm=>D.landlords.find(x=>lc(x.name)===lc(nm));
+ (sh.landlords||[]).forEach(r=>{let o=ll(r.Name);if(!o){o={id:uid()};D.landlords.push(o)}set(o,'name',r.Name);set(o,'tpin',r.TPIN);set(o,'phone',r.Phone);set(o,'email',r.Email);set(o,'address',r.Address)});
+ (sh.banks||[]).forEach(r=>{let o=D.banks.find(x=>lc(x.label)===lc(r.Label));if(!o){o={id:uid()};D.banks.push(o)}set(o,'label',r.Label);set(o,'bank',r.Bank);set(o,'accName',r['Account name']);set(o,'accNo',r['Account no']);set(o,'branch',r.Branch);set(o,'sort',r['Sort code']);set(o,'swift',r.SWIFT);const l=ll(r.Landlord);if(l)o.landlordId=l.id});
+ (sh.tenants||[]).forEach(r=>{let o=D.tenants.find(x=>lc(x.name)===lc(r.Name));if(!o){o={id:uid(),lines:[],currency:'ZMW',sendVia:'wa'};D.tenants.push(o)}set(o,'name',r.Name);o.corporate=lc(r.Type)==='company'||(lc(r.Type)!=='individual'&&!!o.corporate);
+  ['phone','email','tpin','property','location','unit'].forEach((k,i)=>set(o,k,r[['Phone','Email','TPIN','Property','Location','Unit'][i]]));
+  ['property','location','unit'].forEach(k=>{const L={property:'properties',location:'locations',unit:'units'}[k];if(o[k]&&!D.lists[L].includes(o[k]))D.lists[L].push(o[k])});
+  const l=ll(r.Landlord);if(l)o.landlordId=l.id;const b=D.banks.find(x=>lc(x.label)===lc(r.Bank));if(b)o.bankId=b.id;if(!o.bankId)o.bankId=(bOf(o.landlordId)[0]||{}).id;
+  if(['ZMW','USD'].includes(String(r.Currency).toUpperCase()))o.currency=String(r.Currency).toUpperCase();const sv=lc(r['Send by']);if(['wa','email','none'].includes(sv))o.sendVia=sv});
+ return n}
 async function gRestore(){if(!D.set.gurl||!D.set.gpin)return toast('Add the Google link and PIN first');if(!confirm('Replace ALL data on this phone with the Google backup?'))return;
- try{const r=await(await fetch(D.set.gurl+'?pin='+encodeURIComponent(D.set.gpin))).json();if(!r.ok)throw r.error;const set={...r.data.set,gurl:D.set.gurl,gpin:D.set.gpin};D=r.data;D.set=set;[{id:'c6',name:'Utilities',vat:false},{id:'c7',name:'Utilities (VAT)',vat:true}].forEach(c=>{if(!D.charges.some(x=>x.name===c.name))D.charges.push(D.charges.some(x=>x.id===c.id)?{...c,id:uid()}:c)});
-D.lists=D.lists||{properties:[],locations:[],units:[]};localStorage.setItem(K,JSON.stringify(D));toast('Restored from Google ✓');go('home')}catch(e){toast('Restore failed: '+(e.message||e))}}
+ await withLoad('Restoring from Google…',async()=>{try{const res=await fetch(D.set.gurl+'?pin='+encodeURIComponent(D.set.gpin));const txt=await res.text();let r;try{r=JSON.parse(txt)}catch(e){throw 'Google sent a web page instead of data – check the deployment is set to "Anyone" and is the latest version'}if(!r.ok)throw r.error;
+ if(r.data){const set={...r.data.set,gurl:D.set.gurl,gpin:D.set.gpin};D=r.data;D.set=set;[{id:'c6',name:'Utilities',vat:false},{id:'c7',name:'Utilities (VAT)',vat:true}].forEach(c=>{if(!D.charges.some(x=>x.name===c.name))D.charges.push(D.charges.some(x=>x.id===c.id)?{...c,id:uid()}:c)});D.lists=D.lists||{properties:[],locations:[],units:[]}}
+ const n=sheetMerge(r.sheet);save();toast('Restored from Google ✓'+(n?' (incl. Sheet changes)':''));go('home')}catch(e){toast('Restore failed: '+(e.message||e))}})}
+
 addEventListener('online',()=>D.dirty&&sync());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const $=s=>document.querySelector(s);
@@ -69,6 +82,7 @@ const paidOf=i=>i.payments.reduce((s,p)=>s+ +p.amount,0);
 const balOf=i=>i.cancelled?0:+(i.totalZMW-paidOf(i)).toFixed(2);
 function status(i){if(i.cancelled)return['Cancelled','cxl'];const b=balOf(i);if(b<=0.009)return['Paid','paid'];if(i.due<today())return['Overdue','over'];if(paidOf(i)>0)return['Part paid','part'];return['Unpaid','due']}
 function prefix(t){const n=t.name.trim();if(t.corporate)return n.replace(/[^a-z]/gi,'').slice(0,3).toUpperCase();const w=n.split(/\s+/);return((w[0]||'X')[0]+((w[w.length-1]||'X')[0])).toUpperCase()}
+async function withLoad(msg,fn){const e=document.createElement('div');e.className='load';e.innerHTML='<i></i><span>'+msg+'</span>';document.body.append(e);await new Promise(r=>setTimeout(r,60));try{return await fn()}finally{e.remove()}}
 function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),2500)}
 function sheet(html){close();const s=document.createElement('div');s.className='sheet';s.id='sh';s.innerHTML='<div>'+html+'</div>';s.onclick=e=>{if(e.target===s)close()};document.body.append(s);return s}
 function close(){$('#sh')?.remove()}
@@ -228,7 +242,7 @@ function settings(){
  <p><b>${D.set.lastSync?'✅ Last backup: '+new Date(D.set.lastSync).toLocaleString('en-GB'):'⚠️ Not connected yet'}</b>${D.dirty&&D.set.gurl?' <span class="pill part">changes waiting</span>':''}</p>
  <label>Google link</label><input value="${esc(D.set.gurl)}" placeholder="https://script.google.com/…/exec" onchange="D.set.gurl=this.value.trim();save()">
  <label>PIN</label><input type="password" value="${esc(D.set.gpin)}" onchange="D.set.gpin=this.value.trim();save()">
- <button class="btn" onclick="sync(1)">☁ Back up now</button><button class="btn alt" onclick="gRestore()">⤓ Restore from Google</button></div>
+ <button class="btn" style="background:var(--r)" onclick="if(confirm('Run a manual backup to Google now?'))sync(1)">☁ Manual backup on Google</button><button class="btn alt" onclick="gRestore()">⤓ Restore from Google</button></div>
  <h2>Trial reset</h2><div class="card"><p class="s">Deletes every invoice and payment and restarts numbering at 001. Tenants, landlords and banks are kept.</p><button class="btn red" onclick="wipeInv()">🗑 Delete ALL invoices</button></div>
  <h2>File backup</h2><div class="card"><p class="s">Extra safety copy you can keep on WhatsApp/email.</p><button class="btn" onclick="backup()">⬇ Download backup</button><button class="btn alt" onclick="$('#rf').click()">⬆ Restore backup / Import file</button><input type="file" id="rf" accept=".json" hidden onchange="restore(this.files[0])"></div>`}
 function form(title,fields,obj,onSave,onDel){sheet(`<h3>${title}</h3>${fields.map(([k,l,t])=>t==='ll'?`<label>${l}</label><select id="f_${k}">${opts(D.landlords,obj[k],x=>x.name)}</select>`:t==='yn'?`<label>${l}</label><select id="f_${k}"><option value="">No VAT</option><option value="1" ${obj[k]?'selected':''}>Add VAT</option></select>`:t==='chk'?`<div class="chk"><input type="checkbox" id="f_${k}" ${obj[k]?'checked':''}><span>${l}</span></div>`:`<label>${l}</label>${t==='ta'?`<textarea id="f_${k}" rows="3">${esc(obj[k])}</textarea>`:`<input id="f_${k}" value="${esc(obj[k])}">`}`).join('')}<button class="btn" id="fs">Save</button>${onDel?'<button class="btn red" id="fd">Delete</button>':''}`);
@@ -245,8 +259,8 @@ function lDel(k,j){const o=D.lists[k][j];if(D.tenants.some(t=>t[LK[k]]===o))retu
 function wipeInv(){if(prompt('This deletes ALL '+D.invoices.length+' invoices and payments. Type DELETE to confirm')!=='DELETE')return toast('Cancelled');D.invoices=[];D.tenants.forEach(t=>{t.seqs={};delete t.seq});save();toast('All invoices deleted – numbering restarts at 001');settings()}
 function backup(){const b=new Blob([JSON.stringify(D)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`tenant-backup-${today()}.json`;a.click()}
 function merge(x){const map={};let n=0;const nm=o=>(o.name||o.label||'').toLowerCase();
- for(const k of ['landlords','charges','banks','tenants']){(x[k]||[]).forEach(o=>{o={...o};if(o.landlordId)o.landlordId=map[o.landlordId]||o.landlordId;if(o.bankId)o.bankId=map[o.bankId]||o.bankId;if(o.lines)o.lines=o.lines.map(l=>({...l,chargeId:map[l.chargeId]||l.chargeId}));
-  const ex=D[k].find(e=>nm(e)===nm(o)&&(k!=='banks'||e.accNo===o.accNo));if(ex){map[o.id]=ex.id;return}if(D[k].some(e=>e.id===o.id)){const id=uid();map[o.id]=id;o.id=id}D[k].push(o);n++})}
+ for(const k of ['landlords','charges','banks','tenants']){(x[k]||[]).forEach(o=>{o={...o};if(o.landlordId)o.landlordId=map[o.landlordId]||o.landlordId;if(o.bankId)o.bankId=map[o.bankId]||o.bankId;['property','location','unit'].forEach(f=>{const L={property:'properties',location:'locations',unit:'units'}[f];if(o[f]&&!D.lists[L].includes(o[f]))D.lists[L].push(o[f])});if(o.lines)o.lines=o.lines.map(l=>({...l,chargeId:map[l.chargeId]||l.chargeId}));
+  const ex=D[k].find(e=>nm(e)===nm(o)&&(k!=='banks'||e.accNo===o.accNo));if(ex){map[o.id]=ex.id;for(const f in o)if(f!=='id'&&f!=='lines'&&(ex[f]===undefined||ex[f]===''))ex[f]=o[f];return}if(D[k].some(e=>e.id===o.id)){const id=uid();map[o.id]=id;o.id=id}D[k].push(o);n++})}
  save();toast(n+' items imported');go('home')}
 function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(x.import)return merge(x);if(!x.tenants)throw 0;if(confirm('Replace all data on this phone with the backup?')){D=x;save();toast('Restored');go('home')}}catch(e){toast('Not a valid backup file')}};r.readAsText(f)}
 
@@ -296,6 +310,7 @@ const ev=stEvents(id);
  y+=16;doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...TEAL);doc.text('Balance due: '+fmt(bal),192,y,{align:'right'});
  const nm=`${prefix(t)}-STATEMENT-${today()}.pdf`;if(share==='t')return sendT(doc,nm,t,`Dear ${t.name}, please find attached your statement as at ${fd(today())}. Balance due: ${fmt(bal)}. Thank you.`);out(doc,nm,share)}
 
+for(const[f,m]of[['invPDF','Creating invoice PDF…'],['statementPDF','Creating statement…'],['makeInv','Creating invoice…'],['doBulk','Creating invoices…'],['merge','Importing…'],['saveTenant','Saving…']]){const o=window[f];window[f]=(...a)=>withLoad(m,()=>o(...a))}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});let r0=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(r0){r0=false;location.reload()}})}
 go('home');
 </script></body></html>
