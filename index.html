@@ -93,6 +93,7 @@ function invRow(i){const t=byId('tenants',i.tenantId);const[s,c]=status(i);retur
 // ---------- tenants ----------
 function tenants(){
  $('#m').innerHTML=(D.tenants.length?`<div class="card">${D.tenants.map(t=>{const b=D.invoices.filter(i=>i.tenantId===t.id).reduce((s,i)=>s+balOf(i),0);return`<div class="item" onclick="tenantView('${t.id}')"><div class="sp"><div class="t">${esc(t.name)}</div><div class="s">${esc(t.property)} ${esc(t.unit)} · ${t.currency}</div></div><b style="color:${b>0?'var(--r)':'var(--g)'}">${fmt(b)}</b></div>`}).join('')}</div>`:`<div class="empty">No tenants yet.<br>Tap ＋ to add one.</div>`)+`<button class="fab" onclick="tenantForm()">＋</button>`}
+const bOf=l=>D.banks.filter(b=>!b.landlordId||b.landlordId===l);
 function opts(arr,sel,lab){return arr.map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${esc(lab(x))}</option>`).join('')}
 function lsel(id,k,val){const l=D.lists[k];if(val&&!l.includes(val))l.push(val);return`<select id="${id}" onchange="if(this.value==='__new'){const n=prompt('Add new');if(n&&n.trim()){D.lists['${k}'].includes(n.trim())||D.lists['${k}'].push(n.trim());save();this.insertAdjacentHTML('afterbegin','<option>'+n.trim().replace(/</g,'')+'</option>');this.value=n.trim()}else this.value=''}"><option value="">— choose —</option>${l.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')}<option value="__new">＋ Add new…</option></select>`}
 function tenantForm(id){
@@ -107,8 +108,8 @@ function tenantForm(id){
  <label>Property</label>${lsel('tpr','properties',t.property)}
  <label>Location</label>${lsel('tl','locations',t.location)}
  <label>Unit</label>${lsel('tu','units',t.unit)}
- <label>Landlord (whose name the property is in)</label><select id="tld">${opts(D.landlords,t.landlordId,x=>x.name)}</select>
- <label>Pay into which bank account</label><select id="tb">${opts(D.banks,t.bankId,x=>x.label)}</select>
+ <label>Landlord (whose name the property is in)</label><select id="tld" onchange="$('#tb').innerHTML=opts(bOf(this.value),'',x=>x.label)||'<option value=&quot;&quot;>No account for this landlord</option>'">${opts(D.landlords,t.landlordId,x=>x.name)}</select>
+ <label>Pay into which bank account</label><select id="tb">${opts(bOf(t.landlordId),t.bankId,x=>x.label)||'<option value="">No account for this landlord</option>'}</select>
  <label>Send invoices to tenant by</label><select id="tsv">${[['wa','WhatsApp'],['email','Email'],['none','I will send myself']].map(([k,n])=>`<option value="${k}" ${(t.sendVia||'wa')===k?'selected':''}>${n}</option>`).join('')}</select>
  <label>Contract currency</label><select id="tcu"><option ${t.currency==='ZMW'?'selected':''}>ZMW</option><option ${t.currency==='USD'?'selected':''}>USD</option></select>
  <label>Monthly charges (tick what applies, enter amount in contract currency)</label>
@@ -116,7 +117,7 @@ function tenantForm(id){
  <button class="btn" onclick="saveTenant('${id||''}')">Save tenant</button>
  ${id?`<button class="btn red" onclick="delTenant('${id}')">Delete tenant</button>`:''}`)}
 function saveTenant(id){
- const n=v('tn');if(!n)return toast('Enter a name');
+ const n=v('tn');if(!n)return toast('Enter a name');if(!v('tb'))return toast('Add a bank account for this landlord in Settings');
  const lines=D.charges.filter(c=>$('#lc_'+c.id).checked).map(c=>({chargeId:c.id,amount:+$('#la_'+c.id).value||0}));
  const o={name:n,corporate:!!v('tc'),phone:v('tp'),email:v('te'),tpin:v('tt'),property:v('tpr'),location:v('tl'),unit:v('tu'),landlordId:v('tld'),bankId:v('tb'),currency:v('tcu'),sendVia:v('tsv'),lines};
  if(id)Object.assign(byId('tenants',id),o);else D.tenants.push({id:uid(),seq:0,...o});
@@ -129,8 +130,8 @@ function tenantView(id){
  $('#ttl').textContent=t.name;$('#sub').textContent=[t.property,t.unit,t.location].filter(Boolean).join(' · ');
  $('#m').innerHTML=`<button class="btn sm alt" onclick="go('tenants')">← Back</button>
  <div class="stats"><div class="stat"><small>Balance owed</small><div style="color:${bal>0?'var(--r)':'var(--g)'}">${fmt(bal)}</div></div><div class="stat"><small>Contract</small><div>${t.currency}</div></div></div>
- <div class="card"><label style="margin-top:0">Landlord</label><select onchange="quick('${id}','landlordId',this.value)">${opts(D.landlords,t.landlordId,x=>x.name)}</select>
- <label>Bank account</label><select onchange="quick('${id}','bankId',this.value)">${opts(D.banks,t.bankId,x=>x.label)}</select></div>
+ <div class="card"><label style="margin-top:0">Landlord</label><select onchange="quick('${id}','landlordId',this.value);const b=bOf(this.value)[0];quick('${id}','bankId',b?.id||'');tenantView('${id}')">${opts(D.landlords,t.landlordId,x=>x.name)}</select>
+ <label>Bank account</label><select onchange="quick('${id}','bankId',this.value)">${opts(bOf(t.landlordId),t.bankId,x=>x.label)||'<option>No account – add in Settings</option>'}</select></div>
  <button class="btn" onclick="newInv('${id}')">＋ New invoice</button>
  <div class="row"><button class="btn alt" onclick="stView('${id}')">📊 Statement</button><button class="btn alt" onclick="tenantForm('${id}')">✎ Edit</button></div>
  <h2>Invoices</h2><div class="card">${inv.length?inv.map(invRow).join(''):'<div class="empty">No invoices yet</div>'}</div>`}
@@ -213,7 +214,8 @@ function refresh(){if(tab!=='tenants')({home,inv,set:settings})[tab]()}
 // ---------- settings ----------
 function settings(){
  $('#m').innerHTML=`<h2>Landlords</h2><div class="card">${D.landlords.map(l=>`<div class="item" onclick="llForm('${l.id}')"><div class="sp"><div class="t">${esc(l.name)}</div><div class="s">${esc(l.phone)}</div></div>›</div>`).join('')||'<div class="s">None yet</div>'}<button class="btn alt" onclick="llForm()">＋ Add landlord</button></div>
- <h2>Bank accounts</h2><div class="card">${D.banks.map(b=>`<div class="item" onclick="bankForm('${b.id}')"><div class="sp"><div class="t">${esc(b.label)}</div><div class="s">${esc(b.bank)} · ${esc(b.accNo)}</div></div>›</div>`).join('')||'<div class="s">None yet</div>'}<button class="btn alt" onclick="bankForm()">＋ Add bank account</button></div>
+ <h2>Bank accounts</h2>${D.landlords.map(l=>`<div class="card"><b>${esc(l.name)}</b>${D.banks.filter(b=>b.landlordId===l.id).map(b=>`<div class="item" onclick="bankForm('${b.id}')"><div class="sp"><div class="t">${esc(b.label)}</div><div class="s">${esc(b.bank)} · ${esc(b.accNo)}</div></div>›</div>`).join('')||'<div class="s">No accounts yet</div>'}<button class="btn alt" onclick="bankForm(null,'${l.id}')">＋ Add account for ${esc(l.name)}</button></div>`).join('')||'<div class="card s">Add a landlord first</div>'}
+ ${D.banks.some(b=>!byId('landlords',b.landlordId))?`<div class="card"><b>Not linked to a landlord</b>${D.banks.filter(b=>!byId('landlords',b.landlordId)).map(b=>`<div class="item" onclick="bankForm('${b.id}')"><div class="sp t">${esc(b.label)}</div><span class="pill over">tap to link</span></div>`).join('')}</div>`:''}
  ${[['properties','Properties'],['locations','Locations'],['units','Units']].map(([k,n])=>`<h2>${n}</h2><div class="card">${D.lists[k].map((x,j)=>`<div class="item"><div class="sp t">${esc(x)}</div><button class="pill due" style="border:0" onclick="lEdit('${k}',${j})">Rename</button><button class="pill over" style="border:0" onclick="lDel('${k}',${j})">Remove</button></div>`).join('')||'<div class="s">None yet</div>'}<button class="btn alt" onclick="lAdd('${k}')">＋ Add</button></div>`).join('')}
  <h2>Charge types</h2><div class="card">${D.charges.map(c=>`<div class="item" onclick="chForm('${c.id}')"><div class="sp t">${esc(c.name)}</div>${c.vat?'<span class="pill due">VAT</span>':''}›</div>`).join('')}<button class="btn alt" onclick="chForm()">＋ Add charge type</button></div>
  <h2>Options</h2><div class="card"><label>When an invoice is created</label><select onchange="D.set.autoSave=this.value==='1';save()"><option value="1" ${D.set.autoSave?'selected':''}>Save PDF automatically</option><option value="0" ${D.set.autoSave?'':'selected'}>I'll tap Save PDF myself</option></select>
@@ -226,12 +228,12 @@ function settings(){
  <label>PIN</label><input type="password" value="${esc(D.set.gpin)}" onchange="D.set.gpin=this.value.trim();save()">
  <button class="btn" onclick="sync(1)">☁ Back up now</button><button class="btn alt" onclick="gRestore()">⤓ Restore from Google</button></div>
  <h2>File backup</h2><div class="card"><p class="s">Extra safety copy you can keep on WhatsApp/email.</p><button class="btn" onclick="backup()">⬇ Download backup</button><button class="btn alt" onclick="$('#rf').click()">⬆ Restore from backup</button><input type="file" id="rf" accept=".json" hidden onchange="restore(this.files[0])"></div>`}
-function form(title,fields,obj,onSave,onDel){sheet(`<h3>${title}</h3>${fields.map(([k,l,t])=>t==='yn'?`<label>${l}</label><select id="f_${k}"><option value="">No VAT</option><option value="1" ${obj[k]?'selected':''}>Add VAT</option></select>`:t==='chk'?`<div class="chk"><input type="checkbox" id="f_${k}" ${obj[k]?'checked':''}><span>${l}</span></div>`:`<label>${l}</label>${t==='ta'?`<textarea id="f_${k}" rows="3">${esc(obj[k])}</textarea>`:`<input id="f_${k}" value="${esc(obj[k])}">`}`).join('')}<button class="btn" id="fs">Save</button>${onDel?'<button class="btn red" id="fd">Delete</button>':''}`);
- $('#fs').onclick=()=>{const o={};fields.forEach(([k,,t])=>o[k]=t==='yn'?!!v('f_'+k):t==='chk'?$('#f_'+k).checked:v('f_'+k));onSave(o);save();close();settings()};if(onDel)$('#fd').onclick=()=>{if(confirm('Delete?')){onDel();save();close();settings()}}}
+function form(title,fields,obj,onSave,onDel){sheet(`<h3>${title}</h3>${fields.map(([k,l,t])=>t==='ll'?`<label>${l}</label><select id="f_${k}">${opts(D.landlords,obj[k],x=>x.name)}</select>`:t==='yn'?`<label>${l}</label><select id="f_${k}"><option value="">No VAT</option><option value="1" ${obj[k]?'selected':''}>Add VAT</option></select>`:t==='chk'?`<div class="chk"><input type="checkbox" id="f_${k}" ${obj[k]?'checked':''}><span>${l}</span></div>`:`<label>${l}</label>${t==='ta'?`<textarea id="f_${k}" rows="3">${esc(obj[k])}</textarea>`:`<input id="f_${k}" value="${esc(obj[k])}">`}`).join('')}<button class="btn" id="fs">Save</button>${onDel?'<button class="btn red" id="fd">Delete</button>':''}`);
+ $('#fs').onclick=()=>{const o={};fields.forEach(([k,,t])=>o[k]=t==='ll'?v('f_'+k):t==='yn'?!!v('f_'+k):t==='chk'?$('#f_'+k).checked:v('f_'+k));onSave(o);save();close();settings()};if(onDel)$('#fd').onclick=()=>{if(confirm('Delete?')){onDel();save();close();settings()}}}
 function crud(col,id,o){if(id)Object.assign(byId(col,id),o);else D[col].push({id:uid(),...o})}
 function used(k,id){return D.tenants.some(t=>t[k]===id)}
 function llForm(id){const o=id?byId('landlords',id):{};form((id?'Edit':'New')+' landlord',[['name','Full name / company'],['phone','Phone'],['email','Email'],['tpin','Landlord TPIN'],['address','Address','ta']],o,x=>crud('landlords',id,x),id&&(()=>{if(used('landlordId',id))return toast('In use by a tenant');D.landlords=D.landlords.filter(x=>x.id!==id)}))}
-function bankForm(id){const o=id?byId('banks',id):{};form((id?'Edit':'New')+' bank account',[['label','Short name (e.g. "Ahmed – Zanaco ZMW")'],['bank','Bank name'],['accName','Account name'],['accNo','Account number'],['branch','Branch'],['sort','Sort / branch code'],['swift','SWIFT (optional)']],o,x=>crud('banks',id,x),id&&(()=>{if(used('bankId',id))return toast('In use by a tenant');D.banks=D.banks.filter(x=>x.id!==id)}))}
+function bankForm(id,ll){const o=id?byId('banks',id):{landlordId:ll};form((id?'Edit':'New')+' bank account',[['landlordId','Account belongs to (landlord)','ll'],['label','Short name (e.g. "Ahmed – Zanaco ZMW")'],['bank','Bank name'],['accName','Account name'],['accNo','Account number'],['branch','Branch'],['sort','Sort / branch code'],['swift','SWIFT (optional)']],o,x=>crud('banks',id,x),id&&(()=>{if(used('bankId',id))return toast('In use by a tenant');D.banks=D.banks.filter(x=>x.id!==id)}))}
 function chForm(id){const o=id?byId('charges',id):{};form((id?'Edit':'New')+' charge type',[['name','Name (e.g. Rent, Water)'],['vat','VAT','yn']],o,x=>crud('charges',id,x),id&&(()=>{D.charges=D.charges.filter(x=>x.id!==id);D.tenants.forEach(t=>t.lines=t.lines.filter(l=>l.chargeId!==id))}))}
 const LK={properties:'property',locations:'location',units:'unit'};
 function lAdd(k){const n=prompt('Name');if(n&&n.trim()&&!D.lists[k].includes(n.trim())){D.lists[k].push(n.trim());save();settings()}}
